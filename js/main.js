@@ -10,6 +10,8 @@ const projectStatus = $('#projects-status');
 const projectGrid = $('#projects-grid');
 const retryButton = $('#retry');
 const form = $('#contact-form');
+const languageFilter = $('#language-filter');
+const typingNote = $('#typing-note');
 const GITHUB_URL = 'https://api.github.com/users/manbok2028/repos?sort=updated&per_page=6';
 
 const setMenu = (open) => {
@@ -30,8 +32,22 @@ const setTheme = (theme, persist = true) => {
 };
 let storedTheme = null;
 try { storedTheme = localStorage.getItem('tax-portfolio-theme'); } catch (error) { /* Default to light. */ }
-setTheme(storedTheme === 'dark' ? 'dark' : 'light', false);
-themeButton.addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+let hasManualTheme = storedTheme === 'dark' || storedTheme === 'light';
+setTheme(hasManualTheme ? storedTheme : (systemTheme.matches ? 'dark' : 'light'), false);
+themeButton.addEventListener('click', () => { hasManualTheme = true; setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); });
+systemTheme.addEventListener('change', (event) => { if (!hasManualTheme) setTheme(event.matches ? 'dark' : 'light', false); });
+const fullNote = typingNote.textContent;
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  typingNote.textContent = '';
+  let typedCount = 0;
+  const typeNext = () => {
+    typedCount += 1;
+    typingNote.textContent = fullNote.slice(0, typedCount);
+    if (typedCount < fullNote.length) window.setTimeout(typeNext, 55);
+  };
+  typeNext();
+}
 const updateScroll = () => {
   header.classList.toggle('scrolled', window.scrollY >= 60);
   topButton.classList.toggle('visible', window.scrollY >= 300);
@@ -48,14 +64,18 @@ if ('IntersectionObserver' in window) {
 } else { $$('.reveal').forEach((element) => element.classList.add('visible')); }
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+let loadedRepositories = [];
 const renderProjects = (status, repositories = []) => {
   projectGrid.innerHTML = '';
   retryButton.classList.add('hidden');
+  languageFilter.disabled = status !== 'success';
   const messages = { loading: '프로젝트를 불러오는 중입니다.', error: '프로젝트를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', empty: '표시할 공개 프로젝트가 없습니다.', success: '' };
   projectStatus.textContent = messages[status];
   if (status === 'error') retryButton.classList.remove('hidden');
   if (status === 'success') {
-    projectGrid.innerHTML = repositories.map(({ name, description, html_url, language }) => {
+    const visibleRepositories = repositories.filter(({ language }) => languageFilter.value === 'all' || (language || '기타') === languageFilter.value);
+    if (visibleRepositories.length === 0) projectStatus.textContent = '선택한 언어의 프로젝트가 없습니다.';
+    projectGrid.innerHTML = visibleRepositories.map(({ name, description, html_url, language }) => {
       const safeName = escapeHtml(name);
       const safeDescription = escapeHtml(description || '프로젝트 설명이 아직 없습니다.');
       const safeLanguage = escapeHtml(language || '기타');
@@ -71,10 +91,14 @@ const loadProjects = async () => {
     if (!response.ok) throw new Error(`GitHub API HTTP ${response.status}`);
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error('Unexpected response');
+    loadedRepositories = data;
+    const languages = [...new Set(data.map(({ language }) => language || '기타'))].sort();
+    languageFilter.innerHTML = '<option value="all">전체 언어</option>' + languages.map((language) => `<option value="${escapeHtml(language)}">${escapeHtml(language)}</option>`).join('');
     renderProjects(data.length ? 'success' : 'empty', data);
   } catch (error) { renderProjects('error'); }
 };
 retryButton.addEventListener('click', loadProjects);
+languageFilter.addEventListener('change', () => renderProjects(loadedRepositories.length ? 'success' : 'empty', loadedRepositories));
 loadProjects();
 
 const validators = {
