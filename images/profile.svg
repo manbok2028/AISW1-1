@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" role="img" aria-labelledby="title">
+  <title id="title">책과 새싹으로 표현한 세금길라잡이 프로필 일러스트</title>
+  <rect width="220" height="220" rx="24" fill="#dcefe2"/>
+  <circle cx="110" cy="103" r="68" fill="#f7fcf8"/>
+  <path d="M61 91c18-7 35-4 49 6v56c-14-10-31-13-49-6zm98 0c-18-7-35-4-49 6v56c14-10 31-13 49-6z" fill="#fff" stroke="#247650" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M110 97v56M73 105c9-2 17 0 25 4m-25 8c9-2 17 0 25 4m49-16c-9-2-17 0-25 4m25 8c-9-2-17 0-25 4" fill="none" stroke="#79b590" stroke-width="4" stroke-linecap="round"/>
+  <path d="M110 91V62m0 18c-14 0-20-8-20-19 12 0 20 5 20 19zm0-8c0-12 9-18 20-18 0 11-6 18-20 18z" fill="#43a96e" stroke="#247650" stroke-width="3" stroke-linejoin="round"/>
+  <text x="110" y="190" text-anchor="middle" fill="#247650" font-family="sans-serif" font-size="12" font-weight="700" letter-spacing="2">TAX NOTE</text>
+</svg>
