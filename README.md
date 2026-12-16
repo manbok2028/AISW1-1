@@ -82,6 +82,12 @@ VS Code를 사용할 경우 폴더를 열고 Live Server 확장 프로그램의 
 
 ## 평가자용 개념 설명
 
+- **HTML(HyperText Markup Language)**은 태그로 웹 문서의 내용과 구조를 정의하는 마크업 언어입니다. `index.html`에서 제목, 메뉴, 프로젝트 영역, 문의 폼을 구성합니다.
+- **CSS(Cascading Style Sheets)**는 HTML 요소의 색상, 글꼴, 간격, 배치 등 화면에 보이는 방식을 정하는 스타일 시트 언어입니다. `css/style.css`에서 화면 폭에 따라 카드 배치를 조정하고 테마에 따라 색상을 바꿉니다.
+- **JavaScript**는 사용자 입력에 반응하거나 데이터를 불러와 화면을 갱신하는 데 쓰이는 프로그래밍 언어입니다. `js/main.js`에서 메뉴 열기·닫기, 문의 폼 검증, GitHub 저장소 조회를 처리합니다.
+
+예를 들어 다크 모드 전환에서 HTML은 전환 버튼을 제공하고, JavaScript는 버튼 클릭을 처리해 `data-theme` 값을 바꾸며, CSS는 그 값에 맞는 배경색과 글자색을 적용합니다.
+
 - **시맨틱 HTML**은 `header`, `nav`, `main`, `section`, `footer`처럼 내용의 역할을 명확히 표현해 구조와 접근성을 돕습니다.
 - **Flexbox**는 한 줄에 로고와 메뉴를 배치하는 데, **Grid**는 화면 폭에 따라 여러 카드 열을 배치하는 데 사용했습니다.
 - `querySelector`로 버튼을 찾고 `addEventListener`로 클릭을 연결합니다. 다크모드에서는 클릭 → 테마 상태 변경 → `data-theme` 반영 순서로 화면이 바뀝니다.
