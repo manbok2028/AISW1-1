@@ -14,29 +14,48 @@ const languageFilter = $('#language-filter');
 const typingNote = $('#typing-note');
 const GITHUB_URL = 'https://api.github.com/users/manbok2028/repos?sort=updated&per_page=6';
 
-const setMenu = (open) => {
-  navLinks.classList.toggle('active', open);
-  menuButton.setAttribute('aria-expanded', String(open));
-  menuButton.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+// 변경 가능한 UI 상태를 한곳에 모읍니다. 상태 변경 후 해당 렌더 함수를 호출합니다.
+const STATE = {
+  menuOpen: false,
+  theme: 'light',
+  manualTheme: false,
+  projects: { status: 'loading', repositories: [], language: 'all' }
 };
-menuButton.addEventListener('click', () => setMenu(!navLinks.classList.contains('active')));
-$$('.nav-links a, .brand, .hero-actions a, .footer-brand').forEach((link) => {
-  link.addEventListener('click', () => setMenu(false));
+
+const renderMenu = () => {
+  navLinks.classList.toggle('active', STATE.menuOpen);
+  menuButton.setAttribute('aria-expanded', String(STATE.menuOpen));
+  menuButton.setAttribute('aria-label', STATE.menuOpen ? '메뉴 닫기' : '메뉴 열기');
+};
+const setMenu = (open) => {
+  STATE.menuOpen = open;
+  renderMenu();
+};
+menuButton.addEventListener('click', () => setMenu(!STATE.menuOpen));
+// 이벤트 위임: 메뉴 안의 링크 클릭을 부모 한 곳에서 처리합니다.
+navLinks.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (link && navLinks.contains(link)) setMenu(false);
 });
-const setTheme = (theme, persist = true) => {
-  document.documentElement.dataset.theme = theme;
-  const dark = theme === 'dark';
+$('.brand').addEventListener('click', () => setMenu(false));
+const renderTheme = () => {
+  document.documentElement.dataset.theme = STATE.theme;
+  const dark = STATE.theme === 'dark';
   themeButton.textContent = dark ? '라이트 모드' : '다크 모드';
   themeButton.setAttribute('aria-pressed', String(dark));
-  if (persist) { try { localStorage.setItem('tax-portfolio-theme', theme); } catch (error) { /* Storage can be blocked; current view still works. */ } }
+};
+const setTheme = (theme, persist = true) => {
+  STATE.theme = theme;
+  renderTheme();
+  if (persist) { try { localStorage.setItem('tax-portfolio-theme', STATE.theme); } catch (error) { /* Storage can be blocked; current view still works. */ } }
 };
 let storedTheme = null;
 try { storedTheme = localStorage.getItem('tax-portfolio-theme'); } catch (error) { /* Default to light. */ }
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
-let hasManualTheme = storedTheme === 'dark' || storedTheme === 'light';
-setTheme(hasManualTheme ? storedTheme : (systemTheme.matches ? 'dark' : 'light'), false);
-themeButton.addEventListener('click', () => { hasManualTheme = true; setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); });
-systemTheme.addEventListener('change', (event) => { if (!hasManualTheme) setTheme(event.matches ? 'dark' : 'light', false); });
+STATE.manualTheme = storedTheme === 'dark' || storedTheme === 'light';
+setTheme(STATE.manualTheme ? storedTheme : (systemTheme.matches ? 'dark' : 'light'), false);
+themeButton.addEventListener('click', () => { STATE.manualTheme = true; setTheme(STATE.theme === 'dark' ? 'light' : 'dark'); });
+systemTheme.addEventListener('change', (event) => { if (!STATE.manualTheme) setTheme(event.matches ? 'dark' : 'light', false); });
 const fullNote = typingNote.textContent;
 if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   typingNote.textContent = '';
@@ -64,8 +83,8 @@ if ('IntersectionObserver' in window) {
 } else { $$('.reveal').forEach((element) => element.classList.add('visible')); }
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-let loadedRepositories = [];
-const renderProjects = (status, repositories = []) => {
+const renderProjects = () => {
+  const { status, repositories, language: selectedLanguage } = STATE.projects;
   projectGrid.innerHTML = '';
   retryButton.classList.add('hidden');
   languageFilter.disabled = status !== 'success';
@@ -73,7 +92,7 @@ const renderProjects = (status, repositories = []) => {
   projectStatus.textContent = messages[status];
   if (status === 'error') retryButton.classList.remove('hidden');
   if (status === 'success') {
-    const visibleRepositories = repositories.filter(({ language }) => languageFilter.value === 'all' || (language || '기타') === languageFilter.value);
+    const visibleRepositories = repositories.filter(({ language }) => selectedLanguage === 'all' || (language || '기타') === selectedLanguage);
     if (visibleRepositories.length === 0) projectStatus.textContent = '선택한 언어의 프로젝트가 없습니다.';
     projectGrid.innerHTML = visibleRepositories.map(({ name, description, html_url, language }) => {
       const safeName = escapeHtml(name);
@@ -85,20 +104,26 @@ const renderProjects = (status, repositories = []) => {
   }
 };
 const loadProjects = async () => {
-  renderProjects('loading');
+  STATE.projects.status = 'loading';
+  renderProjects();
   try {
     const response = await fetch(GITHUB_URL);
     if (!response.ok) throw new Error(`GitHub API HTTP ${response.status}`);
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error('Unexpected response');
-    loadedRepositories = data;
+    STATE.projects.repositories = data;
+    STATE.projects.language = 'all';
     const languages = [...new Set(data.map(({ language }) => language || '기타'))].sort();
     languageFilter.innerHTML = '<option value="all">전체 언어</option>' + languages.map((language) => `<option value="${escapeHtml(language)}">${escapeHtml(language)}</option>`).join('');
-    renderProjects(data.length ? 'success' : 'empty', data);
-  } catch (error) { renderProjects('error'); }
+    STATE.projects.status = data.length ? 'success' : 'empty';
+  } catch (error) { STATE.projects.status = 'error'; }
+  renderProjects();
 };
 retryButton.addEventListener('click', loadProjects);
-languageFilter.addEventListener('change', () => renderProjects(loadedRepositories.length ? 'success' : 'empty', loadedRepositories));
+languageFilter.addEventListener('change', () => {
+  STATE.projects.language = languageFilter.value;
+  renderProjects();
+});
 loadProjects();
 
 const validators = {
@@ -112,10 +137,13 @@ const validateField = (input) => {
   input.setAttribute('aria-invalid', String(Boolean(error)));
   return !error;
 };
-$$('#contact-form input, #contact-form textarea').forEach((input) => input.addEventListener('input', () => {
+// 폼의 자식 입력 이벤트를 부모에 위임해 입력란별 중복 등록을 피합니다.
+form.addEventListener('input', (event) => {
+  const input = event.target;
+  if (!Object.prototype.hasOwnProperty.call(validators, input.name)) return;
   validateField(input);
   $('#form-result').textContent = '';
-}));
+});
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   const fields = Array.from(form.querySelectorAll('input, textarea'));
